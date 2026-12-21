@@ -15,7 +15,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include QMK_KEYBOARD_H
-#include "bk_pointing_modes.h"
+#include "bk_pointing_device.h"
+#include "trackball_filter.h"
 
 enum charybdis_keymap_layers {
     LAYER_BASE = 0,
@@ -113,13 +114,73 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 };
 // clang-format on
 
+// Keep the existing pointer defaults and saved filter mode across upgrades.
+enum {
+    POINTER_SEEDED = 1u << 0,
+    FILTER_SHIFT = 1,
+    FILTER_MASK = 3u << FILTER_SHIFT,
+    DPI_1200_SEEDED = 1u << 3,
+};
+static filter_mode_t filter_mode;
+static motion_filter_t motion_filter;
+
 void keyboard_post_init_user(void) {
-    // Seed the old defaults after the modules initialize. Subsequent boots
-    // must respect changes made with the DPI keys or Argos.
-    if (eeconfig_read_user() == 0) {
-        bkpd_mode_change_dpi(MODE_NORMAL, 400);
+    uint32_t settings = eeconfig_read_user();
+    if (!(settings & POINTER_SEEDED)) {
         bkpd_mode_change_dpi(MODE_SNIPING, 200);
         bkpd_mode_set_invert(MODE_DRAGSCROLL, 0, true); // Reverse horizontal scroll.
-        eeconfig_update_user(1);
     }
+    // Set normal DPI once, including on boards already running r14. After
+    // that, respect changes made with the DPI keys or Argos.
+    if (!(settings & DPI_1200_SEEDED)) {
+        bkpd_mode_change_dpi(MODE_NORMAL, 1200);
+    }
+    const uint32_t seeded = settings | POINTER_SEEDED | DPI_1200_SEEDED;
+    if (seeded != settings) {
+        eeconfig_update_user(seeded);
+    }
+    filter_mode = (settings & FILTER_MASK) >> FILTER_SHIFT;
 }
+
+// Pointer + Ctrl + DPI (hold Z, hold I, tap L). Consume the press before
+// BastardKB processes DPI_MOD. Plain and shifted DPI still work as before.
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    if (keycode != DPI_MOD || !record->event.pressed || !(get_mods() & MOD_MASK_CTRL)) {
+        return true;
+    }
+    filter_mode = filter_mode == FILTER_FIRM ? FILTER_OFF : filter_mode + 1;
+    reset_motion_filter(&motion_filter);
+    eeconfig_update_user((eeconfig_read_user() & ~FILTER_MASK) | (filter_mode << FILTER_SHIFT));
+    return false;
+}
+
+bool remember_last_key_user(uint16_t keycode, keyrecord_t *record, uint8_t *remembered_mods) {
+    return keycode != DPI_MOD; // Repeat must not switch modes or step DPI.
+}
+
+// r14 calls pointing_device_task_user twice: from the module and from
+// QMK's weak kb hook. Override the latter to filter exactly once, after Argos.
+report_mouse_t pointing_device_task_kb(report_mouse_t report) {
+    if (bkpd_mode_get_active_id() != MODE_NORMAL || bkpd_mode_is_sniping()) {
+        reset_motion_filter(&motion_filter);
+        return report;
+    }
+    return filter_motion(&motion_filter, filter_mode, report, timer_read32());
+}
+
+#ifdef RGB_MATRIX_ENABLE
+bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
+    const uint8_t led = g_led_config.matrix_co[6][4]; // L on the right half
+    if (led < led_min || led >= led_max || !layer_state_is(LAYER_POINTER) || bkpd_is_changing_dpi_settings()) {
+        return true;
+    }
+    const uint8_t v = rgb_matrix_get_val();
+    switch (filter_mode) {
+        case FILTER_OFF:    rgb_matrix_set_color(led, v, v, v);     break;
+        case FILTER_LIGHT:  rgb_matrix_set_color(led, 0, v, 0);     break;
+        case FILTER_MEDIUM: rgb_matrix_set_color(led, v, v / 3, 0); break;
+        case FILTER_FIRM:   rgb_matrix_set_color(led, v, 0, v);     break;
+    }
+    return true;
+}
+#endif

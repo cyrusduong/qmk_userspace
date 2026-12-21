@@ -100,9 +100,31 @@ including Argos changes. It isn't a DPI reset shortcut.
 ## Trackball
 
 Hold Pointer to access the controls. `L` (`DPI_MOD`) adjusts the **active mode**
-in 100 DPI steps. Normal starts at 400 DPI and wraps between 100 and 3100.
+in 100 DPI steps. Normal starts at 1200 DPI and wraps between 100 and 3100.
+The first boot of this update also sets existing boards to 1200 DPI once.
+Subsequent boots keep your selection.
 Hold Shift to step down. `J` (`S_D_MOD`) adjusts the precision preset (initially
 200 DPI) without activating it. Horizontal drag-scroll starts reversed.
+
+**Resting-thumb filter:** Hold `Z` until Pointer engages, hold `I` (Ctrl),
+then tap `L` (DPI) to cycle. With RGB enabled, the `L` key shows the mode
+while Pointer is active. The selection survives unplugging the keyboard.
+
+| Mode / LED | Normal start | Restart after catching a flick |
+| --- | --- | --- |
+| Off / white (default) | Raw input, including one-count adjustments | No brake |
+| Light / green | 2 counts in 20 ms | 4 counts in 12 ms for 350 ms |
+| Medium / amber | 2 counts in 12 ms | 5 counts in 12 ms for 500 ms |
+| Firm / magenta | 3 counts in 20 ms | 6 counts in 12 ms for 600 ms |
+
+These are net movement thresholds, not fixed delays. After a fast roll (10 or
+more counts in one report), a 12–44 ms pause within 900 ms of that burst
+triggers the brake when movement resumes. A new flick cancels the brake.
+Crossing the threshold releases buffered movement immediately. A full 45 ms
+of quiet closes the gate even during braking, without extending the brake.
+
+Slow corrections can be lost. Use Off for unfiltered aiming. Scroll, precision
+and other Argos modes bypass the [filter](keyboards/bastardkb/charybdis/4x6/keymaps/cyrusduong/trackball_filter.h).
 
 In [Argos](https://argos.bastardkb.com/), choose **Pointing modes** to tune
 scrolling independently or assign new modes. Automatic mouse and precision modes
