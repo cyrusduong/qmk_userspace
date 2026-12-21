@@ -16,29 +16,11 @@
  */
 #pragma once
 
-// Might want to try and bring this code in.
-/* Force two-hand homerow mod. Tap if keys are on same hand. */
-/* https://github.com/manna-harbour/qmk_firmware/blob/bilateral-combinations/docs/tap_hold.md#bilateral-combinations */
-// #define BILATERAL_COMBINATIONS
+// Layer 3 is Nav here. Argos supplies the dynamic keymap storage.
+#define AUTO_MOUSE_DEFAULT_LAYER 4
 
-#ifdef VIA_ENABLE
-/* VIA configuration. */
-#    define DYNAMIC_KEYMAP_LAYER_COUNT 5
-#endif // VIA_ENABLE
+// Charybdis 4x6 LED indexing for Argos and the DPI indicator.
+#define LED_DPI_INDICATOR_INDEX 1
+#define RGBLIGHT_LED_COUNT 56
 
-#ifndef __arm__
-/* Disable unused features. */
-#    define NO_ACTION_ONESHOT
-#endif // __arm__
-
-/* Charybdis-specific features. */
-#ifdef POINTING_DEVICE_ENABLE
-// Automatically enable the pointer layer when moving the trackball.  See also:
-// - `CHARYBDIS_AUTO_POINTER_LAYER_TRIGGER_TIMEOUT_MS`
-// - `CHARYBDIS_AUTO_POINTER_LAYER_TRIGGER_THRESHOLD`
-// #define CHARYBDIS_AUTO_POINTER_LAYER_TRIGGER_ENABLE
-#define CHARYBDIS_DRAGSCROLL_REVERSE_X // inverts horizontal scrolling
-// #define CHARYBDIS_DRAGSCROLL_REVERSE_Y // inverts vertical scrolling
-//
 #define PMW33XX_LIFTOFF_DISTANCE 0x10
-#endif // POINTING_DEVICE_ENABLE
