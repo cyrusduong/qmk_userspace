@@ -1,5 +1,12 @@
 # Charybdis 4×6 Splinky · Colemak-DH
 
+**[Open Argos](https://argos.bastardkb.com/)** in Chrome or Edge, click **Connect**
+and select **Charybdis (4x6) Splinky**. [Argos guide](https://docs.bastardkb.com/fw/argos.html)
+
+Change keys, combos and trackball settings without reflashing. Argos saves changes
+on the keyboard, not in Git. Export a JSON backup from **Keyboard settings**
+before flashing or clearing EEPROM.
+
 The layout lives in [`keymap.c`](keyboards/bastardkb/charybdis/4x6/keymaps/cyrusduong/keymap.c).
 Look for the five `LAYOUT` blocks. These are the compiled defaults for `cyrusduong`;
 saved Argos remaps can differ. Use a US input layout on macOS and Linux: the keyboard
@@ -150,7 +157,7 @@ unplug it under power. Use Finder, not the old Linux `install.sh`.
    Return USB to the right half. To roll back, repeat for both halves with
    the old UF2 and restore your old settings separately.
 4. Check typing, Num + Sym, clicks, scrolling and DPI after reconnecting.
-   In Chrome or Edge, [connect to Argos](https://docs.bastardkb.com/fw/argos.html)
+   In Chrome or Edge, [connect to Argos](https://argos.bastardkb.com/)
    and export a backup. Argos defaults to a 150 ms Flow Tap term; check the
    home-row modifiers and `Z` / `/` holds after typing quickly.
 
